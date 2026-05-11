@@ -1,0 +1,1214 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>러닝 α 가이드 (웹앱)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Google Fonts: Urbanist -->
+    <link href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Urbanist', 'sans-serif'] },
+                    colors: {
+                        'neon-green': '#DEFF9A',
+                        'dark-bg': '#121212',
+                        'card-bg': '#1E1E1E'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #121212;
+            color: #ffffff;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        ::-webkit-scrollbar { display: none; }
+        
+        .nav-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #6b7280;
+            transition: color 0.3s ease;
+            width: 20%;
+            padding: 10px 0;
+        }
+        .nav-btn.active { color: #DEFF9A; }
+        .nav-btn i { font-size: 1.25rem; margin-bottom: 4px; }
+        .nav-btn span { font-size: 0.65rem; font-weight: 600; }
+
+        .app-section { display: none; padding-bottom: 90px; }
+        .app-section.active { 
+            display: block; 
+            animation: smoothFadeIn 0.4s cubic-bezier(0.4, 0, 0.2, 1) forwards; 
+        }
+        
+        @keyframes smoothFadeIn {
+            0% { opacity: 0; transform: translateY(15px) scale(0.98); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        @keyframes slideUpModal {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .animate-slideUp { animation: slideUpModal 0.3s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+
+        input[type="number"] {
+            background-color: #2D2D2D;
+            color: #DEFF9A;
+            border: 1px solid #444;
+        }
+        input[type="number"]:focus { outline: none; border-color: #DEFF9A; }
+
+        @keyframes pulse-red {
+            0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+        }
+        .live-indicator { animation: pulse-red 2s infinite; }
+
+        /* Splash Screen Animation */
+        #splash-screen {
+            transition: opacity 0.6s ease-out;
+        }
+        @keyframes pulse-logo {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.05); opacity: 0.8; }
+        }
+        .animate-logo { animation: pulse-logo 1.5s ease-in-out infinite; }
+    </style>
+</head>
+<body class="font-sans antialiased max-w-md mx-auto h-screen relative overflow-hidden">
+
+    <!-- ================= SPLASH SCREEN ================= -->
+    <div id="splash-screen" class="fixed inset-0 z-[999] bg-[#121212] flex flex-col items-center justify-center">
+        <h1 class="text-4xl font-bold text-neon-green tracking-wider flex items-center gap-3 animate-logo">
+            <i class="fa-solid fa-infinity"></i> RUNNING ALPHA
+        </h1>
+        <p class="text-gray-400 mt-3 tracking-[0.3em] text-xs font-bold">PRO EDITION</p>
+    </div>
+
+    <header class="sticky top-0 z-50 bg-dark-bg/90 backdrop-blur-md border-b border-gray-800 p-4">
+        <div class="flex justify-between items-center">
+            <h1 class="text-xl font-bold text-neon-green tracking-wide">
+                <i class="fa-solid fa-infinity mr-2"></i>RUNNING ALPHA
+            </h1>
+            <span class="text-xs text-gray-400 bg-gray-800 px-2 py-1 rounded-full">PRO</span>
+        </div>
+    </header>
+
+    <main class="p-4 h-full overflow-y-auto" id="main-content">
+        <!-- ================= SECTION 1: RUN ================= -->
+        <section id="sec-run" class="app-section active">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold">Virtual Run</h2>
+                <span id="run-status-badge" class="bg-gray-800 text-gray-400 text-xs px-2 py-1 rounded-full border border-gray-700">Ready</span>
+            </div>
+            
+            <div class="w-full h-80 bg-[#15171C] rounded-2xl mb-6 relative overflow-hidden border border-gray-700 flex items-center justify-center shadow-[0_0_20px_rgba(0,0,0,0.6)]">
+                <div id="virtual-map-container" class="absolute inset-0 w-full h-full transition-all duration-1000">
+                    <svg id="virtual-map-svg" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="150 220 300 200" preserveAspectRatio="xMidYMid slice">
+                        <rect width="600" height="400" fill="#15171C"/>
+                        <g fill="#1D212A" stroke="#252A33" stroke-width="2">
+                            <rect x="10" y="30" width="90" height="130" rx="4"/>
+                            <rect x="10" y="180" width="90" height="100" rx="4"/>
+                            <rect x="120" y="10" width="70" height="60" rx="4"/>
+                            <rect x="210" y="-10" width="100" height="50" rx="4"/>
+                            <rect x="470" y="30" width="110" height="170" rx="4"/>
+                            <rect x="460" y="230" width="120" height="70" rx="4"/>
+                            <rect x="520" y="320" width="70" height="60" rx="4"/>
+                            <rect x="10" y="340" width="110" height="50" rx="4"/>
+                            <rect x="140" y="340" width="120" height="50" rx="4"/>
+                            <rect x="340" y="340" width="120" height="50" rx="4"/>
+                        </g>
+                        <path d="M 0 320 L 600 320" stroke="#21262F" stroke-width="36" stroke-linecap="butt"/>
+                        <path d="M 300 320 L 300 400" stroke="#21262F" stroke-width="40" stroke-linecap="butt"/>
+                        <path d="M 0 320 L 275 320 M 325 320 L 600 320" stroke="#3A404F" stroke-width="2" stroke-dasharray="10, 10"/>
+                        <path d="M 300 340 L 300 400" stroke="#3A404F" stroke-width="2" stroke-dasharray="10, 10"/>
+                        <path d="M 140 300 C 140 200, 120 120, 200 80 C 300 85, 400 70, 440 120 C 450 200, 430 300, 430 300 Z" fill="#18231C" stroke="#233528" stroke-width="2"/>
+                        <g fill="#166534" opacity="0.8">
+                            <circle cx="160" cy="280" r="5"/><circle cx="155" cy="250" r="6"/><circle cx="150" cy="220" r="4.5"/>
+                            <circle cx="260" cy="105" r="5"/><circle cx="290" cy="100" r="6"/><circle cx="320" cy="105" r="5"/>
+                            <circle cx="435" cy="220" r="5"/><circle cx="425" cy="250" r="6"/><circle cx="430" cy="280" r="5"/>
+                        </g>
+                        <path id="running-path" d="M 300 320 L 230 320 C 190 320, 160 305, 150 270 C 140 230, 150 180, 140 120 C 135 90, 170 75, 200 75 C 250 75, 300 85, 350 80 C 400 75, 430 90, 440 130 C 450 180, 440 240, 430 280 C 420 310, 390 320, 350 320 Z" stroke="#DEFF9A" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+                        
+                        <g id="runner-group" transform="translate(300, 320)">
+                            <circle cx="0" cy="0" r="16" fill="#EF4444" opacity="0.3">
+                                <animate attributeName="r" values="8;20;8" dur="1.2s" repeatCount="indefinite"/>
+                                <animate attributeName="opacity" values="0.8;0.1;0.8" dur="1.2s" repeatCount="indefinite"/>
+                            </circle>
+                            <circle cx="0" cy="0" r="6" fill="#EF4444" stroke="#ffffff" stroke-width="2"/>
+                        </g>
+                    </svg>
+                </div>
+                <div class="relative z-10 text-center mt-6 absolute bottom-4 w-full">
+                    <p id="location-text" class="text-sm font-bold text-white drop-shadow-lg bg-black/70 inline-block px-3 py-1 rounded-full border border-gray-700">경복궁 돌담길 러닝 루프 (3.3km)</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-4 mb-6">
+                <div class="bg-card-bg p-5 rounded-2xl border border-gray-800 text-center">
+                    <p class="text-gray-400 text-sm mb-1">Distance (km)</p>
+                    <p id="display-distance" class="text-4xl font-bold text-white font-mono">0.00</p>
+                </div>
+                <div class="bg-card-bg p-5 rounded-2xl border border-gray-800 text-center">
+                    <p class="text-gray-400 text-sm mb-1">Time</p>
+                    <p id="display-time" class="text-4xl font-bold text-white font-mono">00:00</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-4 mb-8">
+                <div class="bg-card-bg p-4 rounded-xl border border-gray-800 flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-full bg-blue-500/20 flex items-center justify-center text-blue-400">
+                        <i class="fa-solid fa-bolt"></i>
+                    </div>
+                    <div>
+                        <p class="text-xs text-gray-400">Current Pace</p>
+                        <p id="display-pace" class="text-xl font-bold font-mono">--'--"</p>
+                    </div>
+                </div>
+                <div class="bg-card-bg p-4 rounded-xl border border-gray-800 flex items-center gap-3">
+                    <div id="hr-icon-container" class="w-10 h-10 rounded-full bg-gray-700 flex items-center justify-center text-gray-400 transition-colors">
+                        <i class="fa-solid fa-heart-pulse"></i>
+                    </div>
+                    <div>
+                        <p class="text-xs text-gray-400">Heart Rate</p>
+                        <p id="display-hr" class="text-xl font-bold font-mono">-- <span class="text-xs font-normal">bpm</span></p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex gap-4">
+                <button id="btn-run-start" onclick="toggleRun()" class="flex-grow bg-neon-green text-black font-bold text-xl py-4 rounded-full shadow-[0_0_20px_rgba(222,255,154,0.3)] hover:scale-[1.02] transition-transform">
+                    START RUN
+                </button>
+                <button id="btn-run-stop" onclick="stopRun()" class="hidden bg-red-500 text-white font-bold px-6 rounded-full hover:bg-red-600 transition-colors">
+                    <i class="fa-solid fa-stop"></i>
+                </button>
+            </div>
+        </section>
+
+        <!-- ================= SECTION 2: PREP ================= -->
+        <section id="sec-prep" class="app-section">
+            <h2 class="text-2xl font-bold mb-2">Warm-Up</h2>
+            <p class="text-gray-400 text-sm mb-6">부상 방지를 위한 10분 다이나믹 스트레칭</p>
+            
+            <div class="bg-card-bg p-6 rounded-2xl border border-gray-800 text-center mb-6">
+                <div id="warmup-timer" class="text-6xl font-mono font-bold text-white mb-4">10:00</div>
+                <div class="flex gap-3 justify-center">
+                    <button id="btn-timer-start" onclick="toggleTimer()" class="bg-white text-black font-bold px-8 py-3 rounded-full hover:bg-neon-green transition-colors w-32">START</button>
+                    <button onclick="resetTimer()" class="bg-gray-800 text-white font-bold px-4 py-3 rounded-full hover:bg-gray-700 transition-colors"><i class="fa-solid fa-rotate-right"></i></button>
+                </div>
+            </div>
+
+            <div class="space-y-4">
+                <!-- 1. Leg Swing -->
+                <div class="bg-card-bg p-5 rounded-2xl border border-gray-800 flex items-center justify-between cursor-pointer transition-transform hover:scale-[1.02]" onclick="toggleCheck(this)">
+                    <div class="flex items-center gap-5">
+                        <img src="https://images.unsplash.com/photo-1571019614242-c5c5dee9f50b?auto=format&fit=crop&w=200&q=80" onerror="this.onerror=null; this.src='data:image/svg+xml;charset=utf-8,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'200\' height=\'200\'%3E%3Crect width=\'100%25\' height=\'100%25\' fill=\'%2315171C\'/%3E%3Ctext x=\'50%25\' y=\'50%25\' fill=\'%23DEFF9A\' font-size=\'14\' font-family=\'sans-serif\' text-anchor=\'middle\' dominant-baseline=\'middle\'%3E[Leg Swing]%3C/text%3E%3C/svg%3E'" alt="Leg Swing" class="w-20 h-20 rounded-xl object-cover shrink-0 border border-gray-700">
+                        <div>
+                            <h4 class="font-bold text-white text-lg">레그 스윙</h4>
+                            <p class="text-sm text-gray-400 mt-1">앞/뒤/좌/우 고관절 가동성 확보</p>
+                            <p class="text-neon-green text-xs font-bold mt-1">각 다리 전후/좌우 15회</p>
+                        </div>
+                    </div>
+                    <div class="w-8 h-8 rounded-full border-2 border-gray-600 flex items-center justify-center text-transparent check-circle transition-colors">
+                        <i class="fa-solid fa-check text-lg"></i>
+                    </div>
+                </div>
+                <!-- 2. Wall Supported Hip Circle -->
+                <div class="bg-card-bg p-5 rounded-2xl border border-gray-800 flex items-center justify-between cursor-pointer transition-transform hover:scale-[1.02]" onclick="toggleCheck(this)">
+                    <div class="flex items-center gap-5">
+                        <img src="https://images.unsplash.com/photo-1599058945522-28d584b6f4ff?auto=format&fit=crop&w=200&q=80" onerror="this.onerror=null; this.src='data:image/svg+xml;charset=utf-8,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'200\' height=\'200\'%3E%3Crect width=\'100%25\' height=\'100%25\' fill=\'%2315171C\'/%3E%3Ctext x=\'50%25\' y=\'50%25\' fill=\'%23DEFF9A\' font-size=\'14\' font-family=\'sans-serif\' text-anchor=\'middle\' dominant-baseline=\'middle\'%3E[Hip Circle]%3C/text%3E%3C/svg%3E'" alt="Wall Supported Hip Circle" class="w-20 h-20 rounded-xl object-cover shrink-0 border border-gray-700">
+                        <div>
+                            <h4 class="font-bold text-white text-lg">월 서포티드 힙 서클</h4>
+                            <p class="text-sm text-gray-400 mt-1">벽 지지 후 고관절 회전 활성화</p>
+                            <p class="text-neon-green text-xs font-bold mt-1">각 다리 내/외회전 10회</p>
+                        </div>
+                    </div>
+                    <div class="w-8 h-8 rounded-full border-2 border-gray-600 flex items-center justify-center text-transparent check-circle transition-colors">
+                        <i class="fa-solid fa-check text-lg"></i>
+                    </div>
+                </div>
+                <!-- 3. High Knees -->
+                <div class="bg-card-bg p-5 rounded-2xl border border-gray-800 flex items-center justify-between cursor-pointer transition-transform hover:scale-[1.02]" onclick="toggleCheck(this)">
+                    <div class="flex items-center gap-5">
+                        <img src="https://images.unsplash.com/photo-1538805060514-97d9cc17730c?auto=format&fit=crop&w=200&q=80" onerror="this.onerror=null; this.src='data:image/svg+xml;charset=utf-8,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'200\' height=\'200\'%3E%3Crect width=\'100%25\' height=\'100%25\' fill=\'%2315171C\'/%3E%3Ctext x=\'50%25\' y=\'50%25\' fill=\'%23DEFF9A\' font-size=\'14\' font-family=\'sans-serif\' text-anchor=\'middle\' dominant-baseline=\'middle\'%3E[High Knees]%3C/text%3E%3C/svg%3E'" alt="High Knees" class="w-20 h-20 rounded-xl object-cover shrink-0 border border-gray-700">
+                        <div>
+                            <h4 class="font-bold text-white text-lg">하이 니</h4>
+                            <p class="text-sm text-gray-400 mt-1">심박수 증가 및 지면 반력 강화</p>
+                            <p class="text-neon-green text-xs font-bold mt-1">최대 속도 양발 교차 40회</p>
+                        </div>
+                    </div>
+                    <div class="w-8 h-8 rounded-full border-2 border-gray-600 flex items-center justify-center text-transparent check-circle transition-colors">
+                        <i class="fa-solid fa-check text-lg"></i>
+                    </div>
+                </div>
+                <!-- 4. Calf Raise -->
+                <div class="bg-card-bg p-5 rounded-2xl border border-gray-800 flex items-center justify-between cursor-pointer transition-transform hover:scale-[1.02]" onclick="toggleCheck(this)">
+                    <div class="flex items-center gap-5">
+                        <img src="https://images.unsplash.com/photo-1574680096145-d05b474e2155?auto=format&fit=crop&w=200&q=80" onerror="this.onerror=null; this.src='data:image/svg+xml;charset=utf-8,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'200\' height=\'200\'%3E%3Crect width=\'100%25\' height=\'100%25\' fill=\'%2315171C\'/%3E%3Ctext x=\'50%25\' y=\'50%25\' fill=\'%23DEFF9A\' font-size=\'14\' font-family=\'sans-serif\' text-anchor=\'middle\' dominant-baseline=\'middle\'%3E[Calf Raise]%3C/text%3E%3C/svg%3E'" alt="Calf Raise" class="w-20 h-20 rounded-xl object-cover shrink-0 border border-gray-700">
+                        <div>
+                            <h4 class="font-bold text-white text-lg">카프 레이즈</h4>
+                            <p class="text-sm text-gray-400 mt-1">비복근 및 아킬레스건 웜업</p>
+                            <p class="text-neon-green text-xs font-bold mt-1">각 다리 편측 20회</p>
+                        </div>
+                    </div>
+                    <div class="w-8 h-8 rounded-full border-2 border-gray-600 flex items-center justify-center text-transparent check-circle transition-colors">
+                        <i class="fa-solid fa-check text-lg"></i>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= SECTION 3: DATA ================= -->
+        <section id="sec-recovery" class="app-section">
+            <h2 class="text-2xl font-bold mb-2">Fatigue Analysis</h2>
+            <p class="text-gray-400 text-sm mb-6">페이스와 심박수 상관관계 분석</p>
+
+            <div class="bg-card-bg p-4 rounded-2xl border border-gray-800 mb-6 relative">
+                <canvas id="fatigueChart" height="250"></canvas>
+                <div id="chart-alert-badge" class="hidden absolute top-4 right-4 bg-red-500/20 border border-red-500 text-red-400 text-xs px-2 py-1 rounded-md animate-pulse font-bold flex items-center gap-1">
+                    <i class="fa-solid fa-triangle-exclamation"></i> Fatigue Alert
+                </div>
+            </div>
+
+            <div id="ai-analysis-box" class="bg-[#2a2312] border border-[#d97706] p-4 rounded-xl mb-8 transition-colors duration-500">
+                <div class="flex items-center gap-2 mb-2">
+                    <i class="fa-solid fa-bolt text-yellow-500"></i>
+                    <h3 class="font-bold text-yellow-500">알파 AI 분석</h3>
+                </div>
+                <p id="ai-analysis-text" class="text-sm text-gray-300 leading-relaxed">
+                    최근 데이터가 없습니다. 하단의 폼에 오늘의 훈련 데이터를 입력하여 피로도를 분석해 보세요.
+                </p>
+            </div>
+
+            <h3 class="font-bold text-lg mb-4 border-b border-gray-800 pb-2">오늘의 데이터 입력 시뮬레이터</h3>
+            <div class="grid grid-cols-2 gap-4">
+                <div class="bg-card-bg p-4 rounded-xl border border-gray-800">
+                    <label class="block text-xs text-gray-400 mb-2"><i class="fa-solid fa-stopwatch mr-1"></i>평균 페이스</label>
+                    <div class="flex gap-2">
+                        <input type="number" id="input-pace-min" placeholder="분" class="w-full rounded p-2 text-center text-lg font-bold" min="2" max="15" value="5">
+                        <span class="self-center">:</span>
+                        <input type="number" id="input-pace-sec" placeholder="초" class="w-full rounded p-2 text-center text-lg font-bold" min="0" max="59" value="30">
+                    </div>
+                </div>
+                <div class="bg-card-bg p-4 rounded-xl border border-gray-800">
+                    <label class="block text-xs text-gray-400 mb-2"><i class="fa-solid fa-heart-pulse mr-1"></i>평균 심박수</label>
+                    <div class="flex items-end gap-2">
+                        <input type="number" id="input-hr" placeholder="BPM" class="w-full rounded p-2 text-center text-lg font-bold" min="40" max="220" value="165">
+                    </div>
+                </div>
+            </div>
+            <button onclick="analyzeData()" class="w-full mt-4 bg-gray-800 hover:bg-gray-700 text-neon-green font-bold py-3 rounded-xl border border-gray-700 transition-colors">
+                데이터 분석 실행
+            </button>
+        </section>
+
+        <!-- ================= SECTION 4: GEAR ================= -->
+        <section id="sec-gear" class="app-section">
+            <h2 class="text-2xl font-bold mb-2">Alpha Gear</h2>
+            <p class="text-gray-400 text-sm mb-4">수준별 최적의 러닝 아이템 큐레이션</p>
+
+            <div class="bg-gradient-to-r from-[#1c2433] to-[#121c2d] p-4 rounded-xl border border-blue-500/30 mb-6 flex items-center justify-between">
+                <div>
+                    <p class="text-xs text-blue-300 font-bold mb-1"><i class="fa-solid fa-cloud-sun"></i> 현재 광화문 날씨: 맑음, 18°C</p>
+                    <p class="text-sm text-white font-bold">"자외선 지수가 높습니다. 고글과 수분 보충 조끼를 꼭 챙기세요!"</p>
+                </div>
+            </div>
+
+            <div class="space-y-8">
+                <!-- 1. 러닝화 (Running Shoes) -->
+                <div>
+                    <h3 class="text-neon-green font-bold text-lg mb-1 flex items-center gap-2">
+                        <i class="fa-solid fa-shoe-prints"></i> 러닝화 (Running Shoes)
+                    </h3>
+                    <p class="text-xs text-gray-400 mb-4">하지 관절 부하 분산 및 지면 반발력 극대화를 위한 최상급 카본/쿠셔닝 라인업.</p>
+                    <div class="flex gap-4 overflow-x-auto pb-4 snap-x">
+                        <div class="snap-start min-w-[240px] bg-card-bg rounded-xl border border-gray-800 overflow-hidden flex-shrink-0 relative">
+                            <img src="https://images.unsplash.com/photo-1608231387042-66d1773070a5?auto=format&fit=crop&w=400&q=80" onerror="this.onerror=null; this.src='data:image/svg+xml;charset=utf-8,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'400\' height=\'300\'%3E%3Crect width=\'100%25\' height=\'100%25\' fill=\'%2315171C\'/%3E%3Ctext x=\'50%25\' y=\'50%25\' fill=\'%23DEFF9A\' font-size=\'14\' text-anchor=\'middle\' dominant-baseline=\'middle\'%3EShoes%3C/text%3E%3C/svg%3E'" class="h-32 w-full object-cover opacity-80" alt="나이키 알파플라이 3">
+                            <div class="p-4">
+                                <span class="text-[10px] bg-red-500/20 text-red-400 px-2 py-1 rounded mb-2 inline-block font-bold">1위 | 엘리트 카본 레이싱</span>
+                                <h4 class="font-bold text-md mb-1">나이키 알파플라이 3</h4>
+                                <p class="text-[11px] text-gray-400">무게 198g / 오프셋 8mm. 줌X 폼과 듀얼 에어줌 포드로 에너지 반환율을 극대화한 현존 최고 성능 레이싱화.</p>
+                            </div>
+                        </div>
+                        <div class="snap-start min-w-[240px] bg-card-bg rounded-xl border border-gray-800 overflow-hidden flex-shrink-0 relative">
+                            <img src="https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=400&q=80" onerror="this.onerror=null; this.src='data:image/svg+xml;charset=utf-8,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'400\' height=\'300\'%3E%3Crect width=\'100%25\' height=\'100%25\' fill=\'%2315171C\'/%3E%3Ctext x=\'50%25\' y=\'50%25\' fill=\'%23DEFF9A\' font-size=\'14\' text-anchor=\'middle\' dominant-baseline=\'middle\'%3EShoes%3C/text%3E%3C/svg%3E'" class="h-32 w-full object-cover opacity-80" alt="아식스 메타스피드 스카이 파리">
+                            <div class="p-4">
+                                <span class="text-[10px] bg-blue-500/20 text-blue-400 px-2 py-1 rounded mb-2 inline-block font-bold">2위 | 초경량 스트라이드형</span>
+                                <h4 class="font-bold text-md mb-1">아식스 메타스피드 스카이 파리</h4>
+                                <p class="text-[11px] text-gray-400">무게 183g / 오프셋 5mm. FF Turbo+ 미드솔 적용으로 보폭 연장에 최적화된 초경량 레이싱화.</p>
+                            </div>
+                        </div>
+                        <div class="snap-start min-w-[240px] bg-card-bg rounded-xl border border-gray-800 overflow-hidden flex-shrink-0 relative">
+                            <img src="https://images.unsplash.com/photo-1460353581641-37baddab0fa2?auto=format&fit=crop&w=400&q=80" onerror="this.onerror=null; this.src='data:image/svg+xml;charset=utf-8,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'400\' height=\'300\'%3E%3Crect width=\'100%25\' height=\'100%25\' fill=\'%2315171C\'/%3E%3Ctext x=\'50%25\' y=\'50%25\' fill=\'%23DEFF9A\' font-size=\'14\' text-anchor=\'middle\' dominant-baseline=\'middle\'%3EShoes%3C/text%3E%3C/svg%3E'" class="h-32 w-full object-cover opacity-80" alt="호카 씨엘로 X1">
+                            <div class="p-4">
+                                <span class="text-[10px] bg-purple-500/20 text-purple-400 px-2 py-1 rounded mb-2 inline-block font-bold">3위 | 맥스 쿠셔닝 반발력</span>
+                                <h4 class="font-bold text-md mb-1">호카 씨엘로 X1</h4>
+                                <p class="text-[11px] text-gray-400">무게 264g / 오프셋 7mm. 비대칭 카본 플레이트와 공격적인 메타로커 설계로 체공 시간을 늘려주는 특화 모델.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. 워치 (Sports Watches) -->
+                <div>
+                    <h3 class="text-neon-green font-bold text-lg mb-1 flex items-center gap-2">
+                        <i class="fa-solid fa-watch"></i> 스포츠 워치 (GPS Watches)
+                    </h3>
+                    <p class="text-xs text-gray-400 mb-4">훈련 부하(Training Load) 및 회복 지표 모니터링을 위한 고정밀 생체 데이터 트래커.</p>
+                    <div class="flex gap-4 overflow-x-auto pb-4 snap-x">
+                        <div class="snap-start min-w-[240px] bg-card-bg rounded-xl border border-gray-800 overflow-hidden flex-shrink-0 relative">
+                            <img src="https://images.unsplash.com/photo-1508685096489-7aacd43bd3b1?auto=format&fit=crop&w=400&q=80" onerror="this.onerror=null; this.src='data:image/svg+xml;charset=utf-8,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'400\' height=\'300\'%3E%3Crect width=\'100%25\' height=\'100%25\' fill=\'%2315171C\'/%3E%3Ctext x=\'50%25\' y=\'50%25\' fill=\'%23DEFF9A\' font-size=\'14\' text-anchor=\'middle\' dominant-baseline=\'middle\'%3EWatch%3C/text%3E%3C/svg%3E'" class="h-32 w-full object-cover opacity-80" alt="가민 포러너 965">
+                            <div class="p-4">
+                                <span class="text-[10px] bg-gray-700 text-white px-2 py-1 rounded mb-2 inline-block font-bold">1위 | 데이터 분석 끝판왕</span>
+                                <h4 class="font-bold text-md mb-1">가민 포러너 965</h4>
+                                <p class="text-[11px] text-gray-400">무게 53g / 배터리 23일. 훈련 준비도(Training Readiness) 및 멀티밴드 GNSS를 완벽 지원하는 철인/마라톤용 하이엔드.</p>
+                            </div>
+                        </div>
+                        <div class="snap-start min-w-[240px] bg-card-bg rounded-xl border border-gray-800 overflow-hidden flex-shrink-0 relative">
+                            <img src="https://images.unsplash.com/photo-1517420879524-86d64ac2f339?auto=format&fit=crop&w=400&q=80" onerror="this.onerror=null; this.src='data:image/svg+xml;charset=utf-8,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'400\' height=\'300\'%3E%3Crect width=\'100%25\' height=\'100%25\' fill=\'%2315171C\'/%3E%3Ctext x=\'50%25\' y=\'50%25\' fill=\'%23DEFF9A\' font-size=\'14\' text-anchor=\'middle\' dominant-baseline=\'middle\'%3EWatch%3C/text%3E%3C/svg%3E'" class="h-32 w-full object-cover opacity-80" alt="코로스 페이스 3">
+                            <div class="p-4">
+                                <span class="text-[10px] bg-gray-700 text-white px-2 py-1 rounded mb-2 inline-block font-bold">2위 | 초경량 & 배터리 효율</span>
+                                <h4 class="font-bold text-md mb-1">코로스 페이스 3</h4>
+                                <p class="text-[11px] text-gray-400">무게 30g / 배터리 24일. 엘리트 킵초게 선수가 착용하는 모델로 가성비와 극강의 가벼움, 심박센서 정확도를 자랑함.</p>
+                            </div>
+                        </div>
+                        <div class="snap-start min-w-[240px] bg-card-bg rounded-xl border border-gray-800 overflow-hidden flex-shrink-0 relative">
+                            <img src="https://images.unsplash.com/photo-1434493789847-2f02dc6ca35d?auto=format&fit=crop&w=400&q=80" onerror="this.onerror=null; this.src='data:image/svg+xml;charset=utf-8,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'400\' height=\'300\'%3E%3Crect width=\'100%25\' height=\'100%25\' fill=\'%2315171C\'/%3E%3Ctext x=\'50%25\' y=\'50%25\' fill=\'%23DEFF9A\' font-size=\'14\' text-anchor=\'middle\' dominant-baseline=\'middle\'%3EWatch%3C/text%3E%3C/svg%3E'" class="h-32 w-full object-cover opacity-80" alt="애플워치 울트라 2">
+                            <div class="p-4">
+                                <span class="text-[10px] bg-gray-700 text-white px-2 py-1 rounded mb-2 inline-block font-bold">3위 | 라이프스타일 밸런스</span>
+                                <h4 class="font-bold text-md mb-1">애플워치 울트라 2</h4>
+                                <p class="text-[11px] text-gray-400">무게 61.4g / 3000nits 밝기. 정밀 이중 주파수 GPS와 강력한 서드파티 앱(WorkOutDoors 등) 연동성 제공.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. 무릎보호대 (Knee Braces) -->
+                <div>
+                    <h3 class="text-neon-green font-bold text-lg mb-1 flex items-center gap-2">
+                        <i class="fa-solid fa-band-aid"></i> 무릎 보호대 (Knee Sleeves)
+                    </h3>
+                    <p class="text-xs text-gray-400 mb-4">슬개골 건염 및 장경인대(IT Band) 마찰 증후군 예방을 위한 메디컬 등급 압박 장비.</p>
+                    <div class="flex gap-4 overflow-x-auto pb-4 snap-x">
+                        <div class="snap-start min-w-[240px] bg-card-bg rounded-xl border border-gray-800 overflow-hidden flex-shrink-0 relative">
+                            <img src="https://images.unsplash.com/photo-1518611012118-696072aa579a?auto=format&fit=crop&w=400&q=80" onerror="this.onerror=null; this.src='data:image/svg+xml;charset=utf-8,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'400\' height=\'300\'%3E%3Crect width=\'100%25\' height=\'100%25\' fill=\'%2315171C\'/%3E%3Ctext x=\'50%25\' y=\'50%25\' fill=\'%23DEFF9A\' font-size=\'14\' text-anchor=\'middle\' dominant-baseline=\'middle\'%3EKnee Brace%3C/text%3E%3C/svg%3E'" class="h-32 w-full object-cover opacity-80" alt="바우어파인트 스포츠 니 서포트">
+                            <div class="p-4">
+                                <span class="text-[10px] bg-blue-500/20 text-blue-400 px-2 py-1 rounded mb-2 inline-block font-bold">1위 | 의료용 3D 압박</span>
+                                <h4 class="font-bold text-md mb-1">바우어파인트 스포츠</h4>
+                                <p class="text-[11px] text-gray-400">오메가 패드로 슬개골(Patella) 주변부 압력 분산. 3D AirKnit 직조로 통기성과 고유수용성 감각(Proprioception) 향상.</p>
+                            </div>
+                        </div>
+                        <div class="snap-start min-w-[240px] bg-card-bg rounded-xl border border-gray-800 overflow-hidden flex-shrink-0 relative">
+                            <img src="https://images.unsplash.com/photo-1584735935682-2f2b69dff9d2?auto=format&fit=crop&w=400&q=80" onerror="this.onerror=null; this.src='data:image/svg+xml;charset=utf-8,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'400\' height=\'300\'%3E%3Crect width=\'100%25\' height=\'100%25\' fill=\'%2315171C\'/%3E%3Ctext x=\'50%25\' y=\'50%25\' fill=\'%23DEFF9A\' font-size=\'14\' text-anchor=\'middle\' dominant-baseline=\'middle\'%3EKnee Brace%3C/text%3E%3C/svg%3E'" class="h-32 w-full object-cover opacity-80" alt="잠스트 RK-1 Plus">
+                            <div class="p-4">
+                                <span class="text-[10px] bg-blue-500/20 text-blue-400 px-2 py-1 rounded mb-2 inline-block font-bold">2위 | 러너스니(ITBS) 특화</span>
+                                <h4 class="font-bold text-md mb-1">잠스트 RK-1 Plus</h4>
+                                <p class="text-[11px] text-gray-400">무게 50g. 측면 나선형 스트랩이 다리가 안쪽으로 비틀리는 것을 방지하여 장경인대 마찰을 직접적으로 제한함.</p>
+                            </div>
+                        </div>
+                        <div class="snap-start min-w-[240px] bg-card-bg rounded-xl border border-gray-800 overflow-hidden flex-shrink-0 relative">
+                            <img src="https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=400&q=80" onerror="this.onerror=null; this.src='data:image/svg+xml;charset=utf-8,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'400\' height=\'300\'%3E%3Crect width=\'100%25\' height=\'100%25\' fill=\'%2315171C\'/%3E%3Ctext x=\'50%25\' y=\'50%25\' fill=\'%23DEFF9A\' font-size=\'14\' text-anchor=\'middle\' dominant-baseline=\'middle\'%3EKnee Brace%3C/text%3E%3C/svg%3E'" class="h-32 w-full object-cover opacity-80" alt="리밴드 Rx 니 슬리브 5mm">
+                            <div class="p-4">
+                                <span class="text-[10px] bg-blue-500/20 text-blue-400 px-2 py-1 rounded mb-2 inline-block font-bold">3위 | 크로스핏 범용성</span>
+                                <h4 class="font-bold text-md mb-1">리밴드 Rx 5mm</h4>
+                                <p class="text-[11px] text-gray-400">무게 130g(SBR/네오프렌). 강력한 관절 보온 효과와 관절 가동범위 내 부상 방지를 위한 두께감 있는 지지력 제공.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. 하이드레이션 베스트 (Hydration Vests) -->
+                <div>
+                    <h3 class="text-neon-green font-bold text-lg mb-1 flex items-center gap-2">
+                        <i class="fa-solid fa-vest"></i> 하이드레이션 베스트 (Hydration Vests)
+                    </h3>
+                    <p class="text-xs text-gray-400 mb-4">장거리 훈련(LSD) 시 체수분 유지 및 에너지 젤 보급을 위한 경량 밀착형 조끼.</p>
+                    <div class="flex gap-4 overflow-x-auto pb-4 snap-x">
+                        <div class="snap-start min-w-[240px] bg-card-bg rounded-xl border border-gray-800 overflow-hidden flex-shrink-0 relative">
+                            <img src="https://images.unsplash.com/photo-1551698618-1dfe5d97d256?auto=format&fit=crop&w=400&q=80" onerror="this.onerror=null; this.src='data:image/svg+xml;charset=utf-8,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'400\' height=\'300\'%3E%3Crect width=\'100%25\' height=\'100%25\' fill=\'%2315171C\'/%3E%3Ctext x=\'50%25\' y=\'50%25\' fill=\'%23DEFF9A\' font-size=\'14\' text-anchor=\'middle\' dominant-baseline=\'middle\'%3EVest%3C/text%3E%3C/svg%3E'" class="h-32 w-full object-cover opacity-80" alt="살로몬 ADV 스킨 5">
+                            <div class="p-4">
+                                <span class="text-[10px] bg-teal-500/20 text-teal-400 px-2 py-1 rounded mb-2 inline-block font-bold">1위 | SensiFit 밀착감</span>
+                                <h4 class="font-bold text-md mb-1">살로몬 ADV 스킨 5</h4>
+                                <p class="text-[11px] text-gray-400">무게 249g / 용량 5L. 상체 움직임에 완벽히 동기화되어 마찰(Chafing)을 최소화하는 트레일/장거리 필수 장비.</p>
+                            </div>
+                        </div>
+                        <div class="snap-start min-w-[240px] bg-card-bg rounded-xl border border-gray-800 overflow-hidden flex-shrink-0 relative">
+                            <img src="https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?auto=format&fit=crop&w=400&q=80" onerror="this.onerror=null; this.src='data:image/svg+xml;charset=utf-8,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'400\' height=\'300\'%3E%3Crect width=\'100%25\' height=\'100%25\' fill=\'%2315171C\'/%3E%3Ctext x=\'50%25\' y=\'50%25\' fill=\'%23DEFF9A\' font-size=\'14\' text-anchor=\'middle\' dominant-baseline=\'middle\'%3EVest%3C/text%3E%3C/svg%3E'" class="h-32 w-full object-cover opacity-80" alt="카멜백 제퍼 프로">
+                            <div class="p-4">
+                                <span class="text-[10px] bg-teal-500/20 text-teal-400 px-2 py-1 rounded mb-2 inline-block font-bold">2위 | 울트라 마라톤용</span>
+                                <h4 class="font-bold text-md mb-1">카멜백 제퍼 프로</h4>
+                                <p class="text-[11px] text-gray-400">무게 200g / 용량 12L. 장거리 산악 및 트레일 러닝 시 다량의 보급품과 트레킹 폴 보관이 가능한 대용량 구조.</p>
+                            </div>
+                        </div>
+                        <div class="snap-start min-w-[240px] bg-card-bg rounded-xl border border-gray-800 overflow-hidden flex-shrink-0 relative">
+                            <img src="https://images.unsplash.com/photo-1501555088652-021faa106b9b?auto=format&fit=crop&w=400&q=80" onerror="this.onerror=null; this.src='data:image/svg+xml;charset=utf-8,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'400\' height=\'300\'%3E%3Crect width=\'100%25\' height=\'100%25\' fill=\'%2315171C\'/%3E%3Ctext x=\'50%25\' y=\'50%25\' fill=\'%23DEFF9A\' font-size=\'14\' text-anchor=\'middle\' dominant-baseline=\'middle\'%3EVest%3C/text%3E%3C/svg%3E'" class="h-32 w-full object-cover opacity-80" alt="오스프리 듀로 1.5">
+                            <div class="p-4">
+                                <span class="text-[10px] bg-teal-500/20 text-teal-400 px-2 py-1 rounded mb-2 inline-block font-bold">3위 | 데일리 하프 코스용</span>
+                                <h4 class="font-bold text-md mb-1">오스프리 듀로 1.5</h4>
+                                <p class="text-[11px] text-gray-400">무게 280g / 1.5L 리저버 내장형. 하프 마라톤 및 여름철 1시간 이상 훈련 시 최소한의 부피로 안정적 수분 공급.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 5. 스포츠 고글 (Eyewear) -->
+                <div>
+                    <h3 class="text-neon-green font-bold text-lg mb-1 flex items-center gap-2">
+                        <i class="fa-solid fa-glasses"></i> 스포츠 고글 (Eyewear)
+                    </h3>
+                    <p class="text-xs text-gray-400 mb-4">자외선 각막 손상 방지 및 지면 굴곡(명암비) 극대화를 위한 초경량 퍼포먼스 렌즈.</p>
+                    <div class="flex gap-4 overflow-x-auto pb-4 snap-x">
+                        <div class="snap-start min-w-[240px] bg-card-bg rounded-xl border border-gray-800 overflow-hidden flex-shrink-0 relative">
+                            <img src="https://images.unsplash.com/photo-1559136192-3580ca02b6ec?auto=format&fit=crop&w=400&q=80" onerror="this.onerror=null; this.src='data:image/svg+xml;charset=utf-8,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'400\' height=\'300\'%3E%3Crect width=\'100%25\' height=\'100%25\' fill=\'%2315171C\'/%3E%3Ctext x=\'50%25\' y=\'50%25\' fill=\'%23DEFF9A\' font-size=\'14\' text-anchor=\'middle\' dominant-baseline=\'middle\'%3EEyewear%3C/text%3E%3C/svg%3E'" class="h-32 w-full object-cover opacity-80" alt="오클리 수트로 라이트">
+                            <div class="p-4">
+                                <span class="text-[10px] bg-purple-500/20 text-purple-400 px-2 py-1 rounded mb-2 inline-block font-bold">1위 | 시야각 및 명암비</span>
+                                <h4 class="font-bold text-md mb-1">오클리 수트로 라이트</h4>
+                                <p class="text-[11px] text-gray-400">무게 32g / 프리즘 로드(VLT 20%). 하프 림 구조로 하단 시야 간섭이 없으며, 아스팔트의 미세한 굴곡을 정확하게 잡아냄.</p>
+                            </div>
+                        </div>
+                        <div class="snap-start min-w-[240px] bg-card-bg rounded-xl border border-gray-800 overflow-hidden flex-shrink-0 relative">
+                            <img src="https://images.unsplash.com/photo-1588726510488-842240b2f9f1?auto=format&fit=crop&w=400&q=80" onerror="this.onerror=null; this.src='data:image/svg+xml;charset=utf-8,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'400\' height=\'300\'%3E%3Crect width=\'100%25\' height=\'100%25\' fill=\'%2315171C\'/%3E%3Ctext x=\'50%25\' y=\'50%25\' fill=\'%23DEFF9A\' font-size=\'14\' text-anchor=\'middle\' dominant-baseline=\'middle\'%3EEyewear%3C/text%3E%3C/svg%3E'" class="h-32 w-full object-cover opacity-80" alt="100% 하이퍼크래프트">
+                            <div class="p-4">
+                                <span class="text-[10px] bg-purple-500/20 text-purple-400 px-2 py-1 rounded mb-2 inline-block font-bold">2위 | 무테형 초경량</span>
+                                <h4 class="font-bold text-md mb-1">100% 하이퍼크래프트</h4>
+                                <p class="text-[11px] text-gray-400">무게 23g. 울트라카본(UltraCarbon) 기술이 적용된 프레임리스 구조로, 장거리 러닝 중 착용감을 잊게 만드는 가벼움.</p>
+                            </div>
+                        </div>
+                        <div class="snap-start min-w-[240px] bg-card-bg rounded-xl border border-gray-800 overflow-hidden flex-shrink-0 relative">
+                            <img src="https://images.unsplash.com/photo-1620215779075-81ef1b93f60f?auto=format&fit=crop&w=400&q=80" onerror="this.onerror=null; this.src='data:image/svg+xml;charset=utf-8,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'400\' height=\'300\'%3E%3Crect width=\'100%25\' height=\'100%25\' fill=\'%2315171C\'/%3E%3Ctext x=\'50%25\' y=\'50%25\' fill=\'%23DEFF9A\' font-size=\'14\' text-anchor=\'middle\' dominant-baseline=\'middle\'%3EEyewear%3C/text%3E%3C/svg%3E'" class="h-32 w-full object-cover opacity-80" alt="루디프로젝트 스핀쉴드">
+                            <div class="p-4">
+                                <span class="text-[10px] bg-purple-500/20 text-purple-400 px-2 py-1 rounded mb-2 inline-block font-bold">3위 | 공기역학 설계</span>
+                                <h4 class="font-bold text-md mb-1">루디프로젝트 스핀쉴드</h4>
+                                <p class="text-[11px] text-gray-400">무게 26g. 원통형 렌즈(Cylindrical Base 6)로 공기 저항을 최소화하며 땀 배출과 김 서림 방지 기능이 탁월함.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- ================= SECTION 5: MAPS ================= -->
+        <section id="sec-maps" class="app-section">
+            <h2 class="text-2xl font-bold mb-2">Alpha Courses</h2>
+            <p class="text-gray-400 text-sm mb-6">목표 거리별 최적의 러닝 코스 탐색</p>
+
+            <div class="flex gap-2 mb-6 overflow-x-auto pb-2 scrollbar-hide">
+                <button onclick="filterCourses('5km')" class="course-filter-btn active bg-neon-green text-black px-4 py-1.5 rounded-full text-sm font-bold whitespace-nowrap">~5km</button>
+                <button onclick="filterCourses('10km')" class="course-filter-btn bg-card-bg border border-gray-700 text-white px-4 py-1.5 rounded-full text-sm whitespace-nowrap">~10km</button>
+                <button onclick="filterCourses('15km')" class="course-filter-btn bg-card-bg border border-gray-700 text-white px-4 py-1.5 rounded-full text-sm whitespace-nowrap">~15km</button>
+                <button onclick="filterCourses('half')" class="course-filter-btn bg-card-bg border border-gray-700 text-white px-4 py-1.5 rounded-full text-sm whitespace-nowrap">Half (21k)</button>
+                <button onclick="filterCourses('full')" class="course-filter-btn bg-card-bg border border-gray-700 text-white px-4 py-1.5 rounded-full text-sm whitespace-nowrap">Full (42k)</button>
+            </div>
+
+            <div id="course-list" class="space-y-4">
+                <!-- Courses injected via JS -->
+            </div>
+        </section>
+
+        <!-- ================= CUSTOM ALERT MODAL ================= -->
+        <div id="custom-alert-modal" class="fixed inset-0 z-[110] bg-black/80 backdrop-blur-sm hidden flex-col items-center justify-center p-4 transition-opacity">
+            <div class="bg-[#121212] w-full max-w-sm rounded-2xl border border-gray-700 shadow-2xl p-6 text-center animate-slideUp">
+                <div class="w-16 h-16 rounded-full bg-red-500/20 text-red-500 flex items-center justify-center mx-auto mb-4 text-2xl border border-red-500/50">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                </div>
+                <h3 id="alert-title" class="text-xl font-bold text-white mb-2">알림</h3>
+                <p id="alert-message" class="text-gray-400 mb-6 leading-relaxed"></p>
+                <button onclick="closeModal()" class="w-full bg-gray-800 text-white font-bold py-3 rounded-xl hover:bg-gray-700 border border-gray-600 transition-colors">확인</button>
+            </div>
+        </div>
+
+        <!-- ================= LEADERBOARD MODAL ================= -->
+        <div id="leaderboard-modal" class="fixed inset-0 z-[100] bg-black/80 backdrop-blur-sm hidden flex-col items-center justify-end sm:justify-center p-4 pb-24 transition-opacity" onclick="if(event.target === this) closeLeaderboard()">
+            <div class="bg-[#121212] w-full max-w-md rounded-2xl border border-gray-700 shadow-2xl flex flex-col max-h-[80vh] animate-slideUp overflow-hidden">
+                <div class="p-4 bg-card-bg border-b border-gray-800 flex justify-between items-center">
+                    <div class="flex items-center gap-2">
+                        <i class="fa-solid fa-trophy text-neon-green"></i>
+                        <h3 id="lb-title" class="font-bold text-lg text-white">코스 순위</h3>
+                    </div>
+                    <button onclick="closeLeaderboard()" class="text-gray-400 hover:text-white transition-colors w-8 h-8 flex items-center justify-center rounded-full bg-gray-800"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <div class="flex bg-card-bg border-b border-gray-800">
+                    <button id="tab-weekly" onclick="switchLbTab('weekly')" class="lb-tab active flex-1 py-3 text-sm font-bold text-neon-green border-b-2 border-neon-green transition-colors">주간</button>
+                    <button id="tab-monthly" onclick="switchLbTab('monthly')" class="lb-tab flex-1 py-3 text-sm font-bold text-gray-500 border-b-2 border-transparent transition-colors">월간</button>
+                    <button id="tab-yearly" onclick="switchLbTab('yearly')" class="lb-tab flex-1 py-3 text-sm font-bold text-gray-500 border-b-2 border-transparent transition-colors">년간</button>
+                </div>
+                <div id="lb-list" class="overflow-y-auto p-4 space-y-2 bg-[#0a0a0a] min-h-[300px]">
+                    <!-- Injected via JS -->
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <nav class="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-dark-bg/95 backdrop-blur border-t border-gray-800 flex justify-between px-2 pb-safe pt-1 z-50">
+        <button class="nav-btn active" onclick="switchTab('sec-run', this)">
+            <i class="fa-solid fa-person-running"></i>
+            <span>RUN</span>
+        </button>
+        <button class="nav-btn" onclick="switchTab('sec-prep', this)">
+            <i class="fa-solid fa-child-reaching"></i>
+            <span>PREP</span>
+        </button>
+        <button class="nav-btn" onclick="switchTab('sec-recovery', this)">
+            <i class="fa-solid fa-chart-line"></i>
+            <span>DATA</span>
+        </button>
+        <button class="nav-btn" onclick="switchTab('sec-gear', this)">
+            <i class="fa-solid fa-box-open"></i>
+            <span>GEAR</span>
+        </button>
+        <button class="nav-btn" onclick="switchTab('sec-maps', this)">
+            <i class="fa-solid fa-map-location-dot"></i>
+            <span>MAPS</span>
+        </button>
+    </nav>
+
+    <script>
+        // --- Splash Screen & Init ---
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                const splash = document.getElementById('splash-screen');
+                splash.style.opacity = '0';
+                setTimeout(() => { 
+                    splash.style.display = 'none'; 
+                    document.body.classList.remove('overflow-hidden');
+                }, 600); // fade duration
+            }, 1500); // show splash for 1.5 seconds
+
+             // Sec-maps 초기 로드
+             if(document.getElementById('sec-maps').classList.contains('active')) {
+                 filterCourses('5km');
+             }
+        });
+
+        // --- App State & Initialization ---
+        let chartInstance = null; 
+        
+        function switchTab(sectionId, btnElement) {
+            document.querySelectorAll('.app-section').forEach(sec => sec.classList.remove('active'));
+            document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
+
+            document.getElementById(sectionId).classList.add('active');
+            btnElement.classList.add('active');
+
+            if (sectionId === 'sec-recovery') setTimeout(renderChart, 100); 
+            if (sectionId === 'sec-maps' && document.getElementById('course-list').innerHTML.trim() === '') {
+                filterCourses('5km');
+            }
+        }
+
+        // --- Custom Alert Logic (No native alerts) ---
+        function showModal(message, title = "알림") {
+            document.getElementById('alert-title').textContent = title;
+            document.getElementById('alert-message').textContent = message;
+            const modal = document.getElementById('custom-alert-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('custom-alert-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // --- PREP Logic ---
+        let prepTimeLeft = 600; 
+        let prepTimerInterval = null;
+        
+        function updatePrepTimerDisplay() {
+            const m = Math.floor(prepTimeLeft / 60);
+            const s = prepTimeLeft % 60;
+            document.getElementById('warmup-timer').textContent = `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+        }
+
+        function toggleTimer() {
+            const prepStartBtn = document.getElementById('btn-timer-start');
+            if (prepTimerInterval) {
+                clearInterval(prepTimerInterval);
+                prepTimerInterval = null;
+                prepStartBtn.textContent = 'RESUME';
+                prepStartBtn.classList.replace('bg-neon-green', 'bg-white');
+            } else {
+                prepStartBtn.textContent = 'PAUSE';
+                prepStartBtn.classList.replace('bg-white', 'bg-neon-green');
+                
+                prepTimerInterval = setInterval(() => {
+                    if (prepTimeLeft > 0) {
+                        prepTimeLeft--;
+                        updatePrepTimerDisplay();
+                    } else {
+                        clearInterval(prepTimerInterval);
+                        showModal("워밍업이 완료되었습니다. 러닝을 시작하세요!", "준비 완료");
+                        resetTimer();
+                    }
+                }, 1000);
+            }
+        }
+
+        function resetTimer() {
+            if (prepTimerInterval) clearInterval(prepTimerInterval);
+            prepTimerInterval = null;
+            prepTimeLeft = 600;
+            updatePrepTimerDisplay();
+            const prepStartBtn = document.getElementById('btn-timer-start');
+            prepStartBtn.textContent = 'START';
+            prepStartBtn.classList.replace('bg-neon-green', 'bg-white');
+            
+            document.querySelectorAll('.check-circle').forEach(el => {
+                el.classList.remove('bg-neon-green', 'border-neon-green', 'text-black');
+                el.classList.add('border-gray-600', 'text-transparent');
+            });
+        }
+
+        function toggleCheck(element) {
+            const circle = element.querySelector('.check-circle');
+            if (circle.classList.contains('bg-neon-green')) {
+                circle.classList.remove('bg-neon-green', 'border-neon-green', 'text-black');
+                circle.classList.add('border-gray-600', 'text-transparent');
+            } else {
+                circle.classList.remove('border-gray-600', 'text-transparent');
+                circle.classList.add('bg-neon-green', 'border-neon-green', 'text-black');
+            }
+        }
+
+        // --- RUN Logic ---
+        let runInterval = null;
+        let mapPanInterval = null;
+        let runSeconds = 0;
+        let runDistance = 0.0;
+        let isRunning = false;
+        let currentRunnerX = 300;
+        let currentRunnerY = 320;
+
+        function toggleRun() {
+            const startBtn = document.getElementById('btn-run-start');
+            const stopBtn = document.getElementById('btn-run-stop');
+            const hrIconBox = document.getElementById('hr-icon-container');
+            const statusBadge = document.getElementById('run-status-badge');
+            const runnerGroup = document.getElementById('runner-group');
+
+            if (!isRunning) {
+                isRunning = true;
+                startBtn.textContent = 'PAUSE';
+                startBtn.classList.replace('bg-neon-green', 'bg-yellow-400');
+                stopBtn.classList.remove('hidden');
+                
+                statusBadge.textContent = 'Recording...';
+                statusBadge.classList.replace('bg-gray-800', 'bg-red-500');
+                statusBadge.classList.replace('text-gray-400', 'text-white');
+                
+                hrIconBox.classList.replace('bg-gray-700', 'bg-red-500/20');
+                hrIconBox.classList.replace('text-gray-400', 'text-red-400');
+                hrIconBox.classList.add('live-indicator');
+                
+                let motionElem = document.getElementById('runner-motion');
+                if (!motionElem) {
+                    runnerGroup.removeAttribute('transform');
+                    const motion = document.createElementNS('http://www.w3.org/2000/svg', 'animateMotion');
+                    motion.setAttribute('id', 'runner-motion');
+                    motion.setAttribute('dur', '60s'); 
+                    motion.setAttribute('repeatCount', 'indefinite');
+                    
+                    const mpath = document.createElementNS('http://www.w3.org/2000/svg', 'mpath');
+                    mpath.setAttribute('href', '#running-path');
+                    
+                    motion.appendChild(mpath);
+                    runnerGroup.appendChild(motion);
+                } else {
+                    const mapSvg = document.getElementById('virtual-map-svg');
+                    if(mapSvg && mapSvg.unpauseAnimations) mapSvg.unpauseAnimations();
+                }
+
+                runInterval = setInterval(updateRunMetrics, 1000);
+                mapPanInterval = setInterval(updateMapCamera, 50); 
+            } else {
+                isRunning = false;
+                clearInterval(runInterval);
+                clearInterval(mapPanInterval);
+                startBtn.textContent = 'RESUME';
+                startBtn.classList.replace('bg-yellow-400', 'bg-neon-green');
+                
+                statusBadge.textContent = 'Paused';
+                statusBadge.classList.replace('bg-red-500', 'bg-yellow-500');
+                
+                hrIconBox.classList.remove('live-indicator');
+                
+                const mapSvg = document.getElementById('virtual-map-svg');
+                if(mapSvg && mapSvg.pauseAnimations) mapSvg.pauseAnimations();
+            }
+        }
+
+        function stopRun() {
+            isRunning = false;
+            clearInterval(runInterval);
+            clearInterval(mapPanInterval);
+            runSeconds = 0;
+            runDistance = 0.0;
+            
+            document.getElementById('display-time').textContent = '00:00';
+            document.getElementById('display-distance').textContent = '0.00';
+            document.getElementById('display-pace').textContent = '--\'--"';
+            document.getElementById('display-hr').innerHTML = '-- <span class="text-xs font-normal">bpm</span>';
+            
+            const startBtn = document.getElementById('btn-run-start');
+            const stopBtn = document.getElementById('btn-run-stop');
+            const hrIconBox = document.getElementById('hr-icon-container');
+            const statusBadge = document.getElementById('run-status-badge');
+
+            startBtn.textContent = 'START RUN';
+            startBtn.classList.replace('bg-yellow-400', 'bg-neon-green');
+            stopBtn.classList.add('hidden');
+            
+            statusBadge.textContent = 'Ready';
+            statusBadge.classList.replace('bg-yellow-500', 'bg-gray-800');
+            statusBadge.classList.replace('bg-red-500', 'bg-gray-800');
+            statusBadge.classList.replace('text-white', 'text-gray-400');
+            
+            hrIconBox.classList.replace('bg-red-500/20', 'bg-gray-700');
+            hrIconBox.classList.replace('text-red-400', 'text-gray-400');
+            hrIconBox.classList.remove('live-indicator');
+            
+            const mapSvg = document.getElementById('virtual-map-svg');
+            const runnerGroup = document.getElementById('runner-group');
+            const motionElem = document.getElementById('runner-motion');
+            
+            if (motionElem) {
+                runnerGroup.removeChild(motionElem); 
+            }
+            runnerGroup.setAttribute('transform', 'translate(300, 320)');
+            currentRunnerX = 300;
+            currentRunnerY = 320;
+            
+            if(mapSvg) {
+                mapSvg.setAttribute('viewBox', '150 220 300 200'); 
+            }
+            
+            showModal("가상 러닝이 종료되었습니다. 훌륭한 러닝이었습니다!", "러닝 종료");
+        }
+
+        function updateMapCamera() {
+            const mapSvg = document.getElementById('virtual-map-svg');
+            const runnerGroup = document.getElementById('runner-group');
+            
+            if (mapSvg && runnerGroup) {
+                try {
+                    let matrix = runnerGroup.getCTM();
+                    let svgPoint = mapSvg.createSVGPoint();
+                    svgPoint.x = 0;
+                    svgPoint.y = 0;
+                    let runnerPos = svgPoint.matrixTransform(matrix);
+                    
+                    currentRunnerX = runnerPos.x;
+                    currentRunnerY = runnerPos.y;
+                    
+                    const viewWidth = 300;
+                    const viewHeight = 200;
+                    
+                    let targetX = currentRunnerX - (viewWidth / 2);
+                    let targetY = currentRunnerY - (viewHeight / 2);
+                    
+                    const currentViewBox = mapSvg.getAttribute('viewBox').split(' ').map(Number);
+                    
+                    const easing = 0.1;
+                    const smoothedX = currentViewBox[0] + (targetX - currentViewBox[0]) * easing;
+                    const smoothedY = currentViewBox[1] + (targetY - currentViewBox[1]) * easing;
+
+                    mapSvg.setAttribute('viewBox', `${smoothedX} ${smoothedY} ${viewWidth} ${viewHeight}`);
+                } catch(e) {}
+            }
+        }
+
+        function updateRunMetrics() {
+            runSeconds++;
+            
+            const m = Math.floor(runSeconds / 60);
+            const s = runSeconds % 60;
+            document.getElementById('display-time').textContent = `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+
+            const distanceIncrement = 0.003 + (Math.random() * 0.0005 - 0.00025); 
+            runDistance += distanceIncrement;
+            document.getElementById('display-distance').textContent = runDistance.toFixed(2);
+
+            if (runDistance > 0.01) {
+                const totalMinutes = runSeconds / 60;
+                const paceDecimal = totalMinutes / runDistance;
+                const paceMin = Math.floor(paceDecimal);
+                const paceSec = Math.floor((paceDecimal - paceMin) * 60);
+                
+                const displayPaceSec = Math.max(0, Math.min(59, paceSec + Math.floor(Math.random() * 6 - 3)));
+                document.getElementById('display-pace').textContent = `${paceMin}'${displayPaceSec.toString().padStart(2, '0')}"`;
+                
+                const loopDuration = Math.max(20, (paceDecimal * 3.3 * 6)).toFixed(1);
+                const runnerMotion = document.getElementById('runner-motion');
+                
+                if (runnerMotion) {
+                    const currentDur = parseFloat(runnerMotion.getAttribute('dur'));
+                    if (isNaN(currentDur) || Math.abs(currentDur - loopDuration) > 5) {
+                        runnerMotion.setAttribute('dur', `${loopDuration}s`);
+                    }
+                }
+            }
+
+            const baseHR = 140 + Math.min(20, (runSeconds / 60) * 2); 
+            const currentHR = Math.floor(baseHR + (Math.random() * 4 - 2));
+            document.getElementById('display-hr').innerHTML = `${currentHR} <span class="text-xs font-normal">bpm</span>`;
+        }
+
+        // --- DATA & AI Analysis Logic ---
+        let basePaceData = [390, 410, 385, 420, 400, 380]; 
+        let baseHrData = [155, 148, 160, 152, 158, 162];
+        let userTodayData = null;
+
+        function renderChart(newDataPace = null, newDataHr = null) {
+            const ctx = document.getElementById('fatigueChart');
+            if (!ctx) return;
+            if (chartInstance) chartInstance.destroy();
+
+            Chart.defaults.color = '#9ca3af';
+            Chart.defaults.font.family = 'Urbanist';
+
+            let chartLabels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+            let paceDataset = [...basePaceData];
+            let hrDataset = [...baseHrData];
+
+            if (newDataPace && newDataHr) {
+                chartLabels.push('Today');
+                paceDataset.push(newDataPace);
+                hrDataset.push(newDataHr);
+            } else if (userTodayData) {
+                chartLabels.push('Today');
+                paceDataset.push(userTodayData.pace);
+                hrDataset.push(userTodayData.hr);
+            } else {
+                chartLabels.push('Sun');
+                paceDataset.push(395);
+                hrDataset.push(165);
+            }
+
+            chartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: chartLabels,
+                    datasets: [
+                        {
+                            label: 'Avg Pace', data: paceDataset,
+                            borderColor: '#3b82f6', backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                            borderWidth: 2, tension: 0.4, yAxisID: 'y'
+                        },
+                        {
+                            label: 'Avg HR (bpm)', data: hrDataset,
+                            borderColor: '#ef4444', backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                            borderWidth: 2, tension: 0.4, yAxisID: 'y1'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.dataset.label || '';
+                                    if (label) label += ': ';
+                                    if (context.datasetIndex === 0) {
+                                        const m = Math.floor(context.raw / 60);
+                                        const s = context.raw % 60;
+                                        label += `${m}'${s.toString().padStart(2, '0')}"`;
+                                    } else {
+                                        label += `${context.raw} bpm`;
+                                    }
+                                    return label;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: { grid: { color: '#374151', drawBorder: false } },
+                        y: { 
+                            type: 'linear', display: true, position: 'left', 
+                            suggestedMin: 300, suggestedMax: 540, reverse: true,
+                            grid: { color: '#374151' },
+                            ticks: {
+                                callback: function(value) {
+                                    const m = Math.floor(value / 60);
+                                    const s = value % 60;
+                                    return `${m}'${s.toString().padStart(2, '0')}"`;
+                                }
+                            }
+                        },
+                        y1: { 
+                            type: 'linear', display: true, position: 'right', 
+                            suggestedMin: 120, suggestedMax: 200,
+                            grid: { drawOnChartArea: false } 
+                        }
+                    }
+                }
+            });
+        }
+
+        function analyzeData() {
+            const min = parseInt(document.getElementById('input-pace-min').value) || 0;
+            const sec = parseInt(document.getElementById('input-pace-sec').value) || 0;
+            const hr = parseInt(document.getElementById('input-hr').value) || 0;
+
+            if ((min === 0 && sec === 0) || hr === 0) {
+                showModal("수치를 올바르게 입력해주세요.", "데이터 입력 오류");
+                return;
+            }
+
+            const totalPaceSeconds = (min * 60) + sec;
+            userTodayData = { pace: totalPaceSeconds, hr: hr };
+            renderChart(totalPaceSeconds, hr);
+
+            const box = document.getElementById('ai-analysis-box');
+            const text = document.getElementById('ai-analysis-text');
+            const alertBadge = document.getElementById('chart-alert-badge');
+
+            const avgPace = basePaceData.reduce((a, b) => a + b, 0) / basePaceData.length;
+            const avgHr = baseHrData.reduce((a, b) => a + b, 0) / baseHrData.length;
+
+            if (hr >= avgHr + 10 && totalPaceSeconds >= avgPace + 15) {
+                box.className = "bg-[#2a1215] border border-red-500 p-4 rounded-xl mb-8 transition-colors duration-500";
+                text.innerHTML = `과거 평균 대비 <span class="text-red-400 font-bold">페이스가 느려졌음에도 심박수가 비정상적으로 높습니다 (${hr}bpm).</span> 근육 및 심폐 피로도가 심각하게 누적된 상태입니다. 내일은 완전 휴식이나 가벼운 걷기를 권장합니다.`;
+                alertBadge.classList.remove('hidden');
+            } else if (hr <= avgHr && totalPaceSeconds <= avgPace) {
+                box.className = "bg-[#122a18] border border-green-500 p-4 rounded-xl mb-8 transition-colors duration-500";
+                text.innerHTML = `뛰어난 컨디션입니다! 평균 대비 페이스가 향상되었으며 심박수(${hr}bpm)도 안정적입니다. 내일은 러닝 거리를 늘려보거나 인터벌 훈련을 시도해 볼 만한 최적의 타이밍입니다.`;
+                alertBadge.classList.add('hidden');
+            } else {
+                box.className = "bg-[#1c2433] border border-blue-500 p-4 rounded-xl mb-8 transition-colors duration-500";
+                text.innerHTML = `정상적인 훈련 부하 범위 내에 있습니다. 피로도가 적절히 분산되고 있으니 현재의 훈련 루틴을 유지하세요.`;
+                alertBadge.classList.add('hidden');
+            }
+            
+            document.getElementById('sec-recovery').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // --- MAPS & LEADERBOARD Logic ---
+        let globalLeaderboards = {};
+        let currentLbData = null;
+
+        const coursesData = {
+            '5km': [
+                { 
+                    title: '광화문 - 청계천 루프', desc: '도심 속 안전한 러닝, 평탄한 직진 코스', tags: ['초보추천', '도심'], 
+                    bg: `<rect width="500" height="300" fill="#15171C"/><path d="M 0 165 Q 250 160 500 175" stroke="#1D4ED8" stroke-width="20" fill="none" opacity="0.3"/><rect x="30" y="30" width="80" height="80" fill="#1E232B" rx="5"/><rect x="130" y="40" width="100" height="60" fill="#1E232B" rx="5"/><rect x="250" y="30" width="120" height="90" fill="#1E232B" rx="5"/><rect x="30" y="200" width="150" height="70" fill="#1E232B" rx="5"/><rect x="220" y="210" width="200" height="60" fill="#1E232B" rx="5"/>`,
+                    path: "M 80 100 L 85 140 L 90 155 L 150 150 L 200 155 L 250 152 L 300 158 L 350 155 L 400 160 L 420 165 L 420 185 L 400 180 L 350 175 L 300 178 L 250 172 L 200 175 L 150 170 L 90 175 L 65 170 L 60 100 Z", 
+                    startX: 80, startY: 100, ex: 80, ey: 100 
+                },
+                { 
+                    title: '올림픽공원 평화의문 코스', desc: '넓은 보행로, 차량 없는 안전 지대', tags: ['공원', '조깅'], 
+                    bg: `<rect width="500" height="300" fill="#15171C"/><path d="M 80 80 C 150 20, 350 20, 420 80 C 480 150, 450 250, 350 280 C 200 300, 50 250, 80 80 Z" fill="#064E3B" opacity="0.4"/><path d="M 250 150 C 280 140, 320 160, 300 200 C 280 230, 230 220, 240 180 Z" fill="#1D4ED8" opacity="0.5"/>`,
+                    path: "M 250 50 L 290 60 L 320 80 L 350 110 L 370 160 L 350 210 L 300 240 L 250 250 L 190 240 L 140 210 L 120 160 L 140 110 L 180 70 L 220 55 Z", 
+                    startX: 250, startY: 50, ex: 250, ey: 50 
+                }
+            ],
+            '10km': [
+                { 
+                    title: '여의도 한강공원 순환', desc: '바람을 맞으며 달리는 국민 코스', tags: ['인기코스', '평지'], 
+                    bg: `<rect width="500" height="300" fill="#15171C"/><path d="M 0 0 L 500 0 L 500 120 Q 300 100 0 140 Z" fill="#1E3A8A" opacity="0.4"/><path d="M 0 300 L 500 300 L 500 200 Q 250 260 0 220 Z" fill="#1E3A8A" opacity="0.4"/><path d="M 50 150 L 450 140 L 420 200 L 80 210 Z" fill="#064E3B" opacity="0.3"/>`,
+                    path: "M 50 150 L 80 130 L 130 115 L 200 120 L 280 135 L 360 125 L 430 135 L 460 160 L 440 200 L 370 230 L 290 250 L 200 260 L 120 240 L 70 200 Z", 
+                    startX: 50, startY: 150, ex: 50, ey: 150 
+                },
+                { 
+                    title: '남산 북측순환로 왕복', desc: '우레탄 바닥과 업다운힐이 섞인 훈련 코스', tags: ['언덕훈련', '그늘'], 
+                    bg: `<rect width="500" height="300" fill="#15171C"/><path d="M -50 350 Q 250 -50 550 350" stroke="#064E3B" stroke-width="2" fill="none" opacity="0.5"/><path d="M 0 350 Q 250 0 500 350" stroke="#064E3B" stroke-width="2" fill="none" opacity="0.4"/><path d="M 50 350 Q 250 50 450 350" stroke="#064E3B" stroke-width="2" fill="none" opacity="0.3"/><path d="M 100 350 Q 250 100 400 350" stroke="#064E3B" stroke-width="2" fill="none" opacity="0.2"/>`,
+                    path: "M 50 250 L 70 230 L 90 240 L 120 200 L 140 210 L 160 170 L 190 190 L 220 150 L 250 160 L 280 120 L 320 140 L 350 100 L 390 130 L 430 80 L 450 100", 
+                    startX: 50, startY: 250, ex: 450, ey: 100 
+                }
+            ],
+            '15km': [
+                { 
+                    title: '반포 - 뚝섬 한강 크로스', desc: '잠수교를 건너 강남/북을 오가는 중장거리 코스', tags: ['풍경', '중급자'], 
+                    bg: `<rect width="500" height="300" fill="#15171C"/><path d="M 0 100 Q 250 200 500 100 L 500 180 Q 250 280 0 180 Z" fill="#1E3A8A" opacity="0.4"/><line x1="200" y1="140" x2="220" y2="230" stroke="#374151" stroke-width="4"/><line x1="350" y1="120" x2="380" y2="200" stroke="#374151" stroke-width="4"/>`,
+                    path: "M 50 250 L 100 240 L 150 250 L 200 230 L 210 140 L 250 130 L 300 140 L 360 120 L 370 200 L 410 210 L 450 190", 
+                    startX: 50, startY: 250, ex: 450, ey: 190 
+                }
+            ],
+            'half': [
+                { 
+                    title: '서울달리기 하프마라톤 코스', desc: '청계천에서 서울숲까지 이어지는 도심 관통 루트', tags: ['대회준비', 'LSD'], 
+                    bg: `<rect width="500" height="300" fill="#15171C"/><path d="M 0 150 Q 150 180 300 200 T 500 280" stroke="#1D4ED8" stroke-width="15" fill="none" opacity="0.3"/><circle cx="400" cy="150" r="60" fill="#064E3B" opacity="0.4"/>`,
+                    path: "M 50 150 L 90 140 L 140 155 L 180 145 L 230 110 L 270 120 L 310 180 L 360 195 L 410 180 L 450 200", 
+                    startX: 50, startY: 150, ex: 450, ey: 200 
+                }
+            ],
+            'full': [
+                { 
+                    title: 'JTBC 마라톤 풀코스 (상암-잠실)', desc: '서울 시내를 횡단하는 42.195km. 사전 답사용.', tags: ['엘리트', '극한'], 
+                    bg: `<rect width="500" height="300" fill="#15171C"/><path d="M -50 50 Q 250 200 550 150 L 550 250 Q 250 300 -50 150 Z" fill="#1E3A8A" opacity="0.3"/><circle cx="50" cy="50" r="20" fill="#4B5563" opacity="0.5"/><circle cx="450" cy="150" r="20" fill="#4B5563" opacity="0.5"/>`,
+                    path: "M 50 50 L 90 70 L 130 140 L 180 160 L 230 110 L 280 130 L 320 220 L 380 240 L 420 180 L 450 150", 
+                    startX: 50, startY: 50, ex: 450, ey: 150 
+                }
+            ]
+        };
+
+        function generateMockLeaderboard(distanceStr) {
+            let baseSec;
+            if(distanceStr === '5km') baseSec = 1000;       
+            else if(distanceStr === '10km') baseSec = 2100; 
+            else if(distanceStr === '15km') baseSec = 3300; 
+            else if(distanceStr === 'half') baseSec = 4800; 
+            else baseSec = 10000;                           
+
+            const names = ['김알파', '런린이', '박페이스', '최스퍼트', '이마라톤', '정카본', '바람돌이', '질주본능', '호흡곤란', '철인3종', '무릎아파', '강철체력', '심박수왕', '우사인볼트', '페이서'];
+            
+            const generateList = (modifier) => {
+                let list = [];
+                let currentSec = baseSec * modifier;
+                for(let i=1; i<=10; i++) {
+                    currentSec += Math.floor(Math.random() * 25) + 5; 
+                    let h = Math.floor(currentSec / 3600);
+                    let m = Math.floor((currentSec % 3600) / 60);
+                    let s = Math.floor(currentSec % 60);
+                    let timeStr = h > 0 ? `${h}h ${m}'${s.toString().padStart(2,'0')}"` : `${m}'${s.toString().padStart(2,'0')}"`;
+                    list.push({
+                        rank: i,
+                        name: names[Math.floor(Math.random() * names.length)] + (Math.floor(Math.random() * 99)),
+                        time: timeStr
+                    });
+                }
+                return list;
+            };
+
+            return {
+                yearly: generateList(0.85), 
+                monthly: generateList(0.95), 
+                weekly: generateList(1.05)   
+            };
+        }
+
+        function openLeaderboard(title, distCategory) {
+            if(!globalLeaderboards[title]) {
+                globalLeaderboards[title] = generateMockLeaderboard(distCategory);
+            }
+            currentLbData = globalLeaderboards[title];
+            
+            document.getElementById('lb-title').textContent = title + " 랭킹";
+            const modal = document.getElementById('leaderboard-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            
+            switchLbTab('weekly'); 
+        }
+
+        function closeLeaderboard() {
+            const modal = document.getElementById('leaderboard-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function switchLbTab(tab) {
+            document.querySelectorAll('.lb-tab').forEach(btn => {
+                btn.classList.remove('text-neon-green', 'border-neon-green');
+                btn.classList.add('text-gray-500', 'border-transparent');
+            });
+            const activeBtn = document.getElementById('tab-' + tab);
+            activeBtn.classList.remove('text-gray-500', 'border-transparent');
+            activeBtn.classList.add('text-neon-green', 'border-neon-green');
+            
+            const listContainer = document.getElementById('lb-list');
+            listContainer.innerHTML = '';
+            
+            const dataList = currentLbData[tab];
+            dataList.forEach(item => {
+                let rankColor = 'text-gray-500';
+                let icon = '';
+                if(item.rank === 1) { 
+                    rankColor = 'text-yellow-400'; 
+                    icon = '<i class="fa-solid fa-crown text-yellow-400 absolute -top-1.5 -right-1 text-[10px] transform rotate-12 drop-shadow-md"></i>'; 
+                }
+                else if(item.rank === 2) { rankColor = 'text-gray-300'; }
+                else if(item.rank === 3) { rankColor = 'text-amber-600'; }
+                
+                const row = `
+                <div class="flex justify-between items-center p-3 bg-[#15171C] rounded-xl border border-gray-800/50 hover:border-gray-600 transition-colors">
+                    <div class="flex items-center gap-3">
+                        <span class="${rankColor} font-bold text-lg w-6 text-center">${item.rank}</span>
+                        <div class="relative w-8 h-8 rounded-full bg-gray-800 border border-gray-700 flex items-center justify-center text-xs text-gray-400 shadow-inner">
+                            <i class="fa-solid fa-user"></i>
+                            ${icon}
+                        </div>
+                        <span class="font-bold text-white text-sm">${item.name}</span>
+                    </div>
+                    <span class="text-neon-green font-mono font-bold tracking-wide">${item.time}</span>
+                </div>
+                `;
+                listContainer.insertAdjacentHTML('beforeend', row);
+            });
+        }
+
+        function filterCourses(distanceCategory) {
+            document.querySelectorAll('.course-filter-btn').forEach(btn => {
+                btn.classList.remove('bg-neon-green', 'text-black', 'active');
+                btn.classList.add('bg-card-bg', 'text-white');
+            });
+            if(event && event.target) {
+                event.target.classList.remove('bg-card-bg', 'text-white');
+                event.target.classList.add('bg-neon-green', 'text-black', 'active');
+            }
+
+            const container = document.getElementById('course-list');
+            container.innerHTML = '';
+
+            const selectedCourses = coursesData[distanceCategory] || [];
+            if (selectedCourses.length === 0) {
+                container.innerHTML = '<p class="text-gray-500 text-center py-8">준비된 코스가 없습니다.</p>';
+                return;
+            }
+
+            selectedCourses.forEach((course) => {
+                const svgMap = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="300" viewBox="0 0 500 300">
+                    ${course.bg}
+                    <path d="${course.path}" stroke="#DEFF9A" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+                    <circle cx="${course.startX}" cy="${course.startY}" r="6" fill="#DEFF9A" />
+                    <circle cx="${course.ex}" cy="${course.ey}" r="8" fill="white" stroke="#DEFF9A" stroke-width="3"/>
+                </svg>`;
+                const mapDataUri = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svgMap);
+                
+                const html = `
+                <div class="bg-card-bg rounded-2xl overflow-hidden border border-gray-800 relative shadow-lg cursor-pointer transition-transform hover:scale-[1.02] hover:border-gray-600" onclick="openLeaderboard('${course.title}', '${distanceCategory}')">
+                    <div class="h-36 w-full relative border-b border-gray-700">
+                        <img src="${mapDataUri}" alt="${course.title} Map" class="w-full h-full object-cover">
+                        <div class="absolute top-3 right-3 flex gap-1">
+                            ${course.tags.map(tag => `<span class="bg-gray-900/90 text-white border border-gray-600 text-[10px] font-bold px-2 py-1 rounded shadow-md">${tag}</span>`).join('')}
+                        </div>
+                    </div>
+                    <div class="p-4 flex justify-between items-end">
+                        <div>
+                            <h3 class="font-bold text-lg mb-1">${course.title}</h3>
+                            <p class="text-xs text-gray-400">${course.desc}</p>
+                        </div>
+                        <div class="bg-gray-800 text-neon-green text-[10px] px-3 py-2 rounded-lg flex items-center gap-1.5 font-bold whitespace-nowrap border border-gray-700 shadow-md">
+                            <i class="fa-solid fa-ranking-star"></i> 랭킹
+                        </div>
+                    </div>
+                </div>
+                `;
+                container.insertAdjacentHTML('beforeend', html);
+            });
+        }
+    </script>
+</body>
+</html>
